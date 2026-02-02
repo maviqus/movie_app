@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:movie_app/core/utils/responsize_utils.dart';
-import 'package:movie_app/core/widgets/button_logo_widget.dart';
 import 'package:movie_app/data/providers/movie_provider.dart';
+import 'package:movie_app/core/models/movie_model.dart';
 import 'package:movie_app/modules/home_page_code/widgets/movie_items.dart';
 import 'package:movie_app/modules/home_page_code/widgets/movie_scroll_widget.dart';
-import 'package:movie_app/modules/noti/providers/notification_provider.dart';
+import 'package:movie_app/modules/home_page_code/widgets/banner_carousel.dart';
 import 'package:movie_app/routers/router_name.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 // Màn hình trang chủ của ứng dụng
 // Hiển thị banner chính và các danh sách phim phổ biến, đang chiếu, top đánh giá và sắp ra mắt
@@ -50,351 +50,479 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xff181A20),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              height: 400,
-              decoration: const BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage('assets/images/Image.png'),
-                  fit: BoxFit.cover,
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(height: 110.h),
-                    Row(
-                      children: [
-                        SizedBox(
-                          width: 32.w,
-                          height: 32.h,
-                          child: Image.asset(
-                            'assets/images/Type=Logo Default, Component=Logo.png',
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        Spacer(),
+      body: Stack(
+        children: [
+          SingleChildScrollView(
+            child: Column(
+              children: [
+                // Auto-carousel banner with first 10 movies
+                FutureBuilder<List<MovieModel>>(
+                  future: context.read<MovieProvider>().getDiscoverMovies(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+                      final movies = snapshot.data!.take(10).toList();
 
-                        IconButton(
-                          icon: Icon(
-                            Icons.search_outlined,
-                            color: Colors.white,
-                          ),
-                          onPressed: () {
-                            Navigator.pushNamed(context, RouterName.search);
-                          },
+                      return BannerCarousel(movies: movies);
+                    }
+                    // Fallback loading state
+                    return Container(
+                      width: double.infinity,
+                      height: 500.h,
+                      decoration: const BoxDecoration(
+                        image: DecorationImage(
+                          image: AssetImage('assets/images/Image.png'),
+                          fit: BoxFit.cover,
                         ),
-                        SizedBox(width: 20.w),
-                        Consumer<NotificationProvider>(
-                          builder: (context, provider, child) {
-                            return Stack(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.notifications_outlined,
-                                    color: Colors.white,
-                                  ),
-                                  onPressed: () {
-                                    Navigator.pushNamed(
-                                      context,
-                                      RouterName.notification,
-                                    );
-                                  },
-                                ),
-                                if (provider.unreadCount > 0)
-                                  Positioned(
-                                    right: 8,
-                                    top: 8,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(2),
-                                      decoration: BoxDecoration(
-                                        color: Colors.red,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      constraints: const BoxConstraints(
-                                        minWidth: 18,
-                                        minHeight: 18,
-                                      ),
-                                      child: Text(
-                                        '${provider.unreadCount}',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                      ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withOpacity(0.3),
+                              const Color(0xff181A20),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                SizedBox(height: 24.h),
+                SizedBox(
+                  height: 250,
+                  child: FutureBuilder(
+                    future: context.read<MovieProvider>().getPopularMovie(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return AnimatedOpacity(
+                          opacity: 1,
+                          duration: const Duration(milliseconds: 400),
+                          child: const Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                        );
+                      } else if (snapshot.hasError) {
+                        return Center(child: Text('Error: ${snapshot.error}'));
+                      } else if (snapshot.hasData) {
+                        final movies = snapshot.data!;
+                        return MovieScrollWidget(
+                          title: 'Top 10 Popular',
+                          onSeeAll: () {
+                            Navigator.pushNamed(
+                              context,
+                              RouterName.category,
+                              arguments: 'popular',
                             );
                           },
-                        ),
-                      ],
-                    ),
-                    Spacer(),
-                    Text(
-                      'Dr. Strange 2',
-                      style: GoogleFonts.urbanist(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 24,
-                        color: Color(0xffFFFFFF),
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Action, Superhero, Science Fiction, ...',
-                      style: GoogleFonts.urbanist(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 12,
-                        color: Color(0xffFFFFFF),
-                      ),
-                    ),
-                    SizedBox(height: 8.h),
-                    Row(
-                      children: [
-                        ButtonLogoWidget(
-                          logo: Image.asset(
-                            'assets/images/Play.png',
-                            height: 16.h,
-                          ),
-                          text: 'Play',
-                          textStyle: GoogleFonts.urbanist(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xffFFFFFF),
-                          ),
-                          borderColor: Colors.transparent,
-                          width: 120.w,
-                          height: 32.h,
-                          color: Color(0xffE21221),
-                          onTap: () {},
-                        ),
-                        SizedBox(width: 28.w),
-                        ButtonLogoWidget(
-                          logo: Image.asset(
-                            'assets/images/Vector.png',
-                            height: 16,
-                            color: Colors.white,
-                          ),
-                          text: 'My List',
-                          textStyle: GoogleFonts.urbanist(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xffFFFFFF),
-                          ),
-                          borderColor: Colors.white,
-                          borderWidth: 2,
-                          width: 120.w,
-                          height: 32.h,
-                          color: Colors.transparent,
-                          onTap: () {},
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 24.h),
-                  ],
+                          movieItems:
+                              movies
+                                  .take(10)
+                                  .map(
+                                    (movie) => MovieItem(
+                                      imagePath:
+                                          'https://image.tmdb.org/t/p/w500${movie.posterPath}',
+                                      rating: movie.voteAverage.toStringAsFixed(
+                                        1,
+                                      ),
+                                      movieId: movie.id,
+                                      onTap:
+                                          () => _navigateToMovieDetails(
+                                            context,
+                                            movie.id,
+                                          ),
+                                    ),
+                                  )
+                                  .toList(),
+                        );
+                      } else {
+                        return const Center(child: Text('No movies found'));
+                      }
+                    },
+                  ),
                 ),
-              ),
-            ),
-            SizedBox(height: 24.h),
-            SizedBox(
-              height: 250,
-              child: FutureBuilder(
-                future: context.read<MovieProvider>().getPopularMovie(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return AnimatedOpacity(
-                      opacity: 1,
-                      duration: const Duration(milliseconds: 400),
-                      child: const Center(child: CircularProgressIndicator()),
-                    );
-                  } else if (snapshot.hasError) {
-                    return Center(child: Text('Error: ${snapshot.error}'));
-                  } else if (snapshot.hasData) {
-                    final movies = snapshot.data!;
-                    return MovieScrollWidget(
-                      title: 'Top 10 Popular',
-                      onSeeAll: () {
-                        Navigator.pushNamed(
-                          context,
-                          RouterName.category,
-                          arguments: 'popular',
+                SizedBox(
+                  height: 250,
+                  child: FutureBuilder(
+                    future: context.read<MovieProvider>().getNowPlayingMovie(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return AnimatedOpacity(
+                          opacity: 1,
+                          duration: const Duration(milliseconds: 400),
+                          child: const Center(
+                            child: CircularProgressIndicator(),
+                          ),
                         );
-                      },
-                      movieItems:
-                          movies
-                              .take(10)
-                              .map(
-                                (movie) => MovieItem(
-                                  imagePath:
-                                      'https://image.tmdb.org/t/p/w500${movie.posterPath}',
-                                  rating: movie.voteAverage.toStringAsFixed(1),
-                                  movieId: movie.id,
-                                  onTap:
-                                      () => _navigateToMovieDetails(
-                                        context,
-                                        movie.id,
+                      } else if (snapshot.hasError) {
+                        return Center(child: Text('Error: ${snapshot.error}'));
+                      } else if (snapshot.hasData) {
+                        final movies = snapshot.data!;
+                        return MovieScrollWidget(
+                          title: 'Now Playing',
+                          onSeeAll: () {
+                            Navigator.pushNamed(
+                              context,
+                              RouterName.category,
+                              arguments: 'now_playing',
+                            );
+                          },
+                          movieItems:
+                              movies
+                                  .take(10)
+                                  .map(
+                                    (movie) => MovieItem(
+                                      imagePath:
+                                          'https://image.tmdb.org/t/p/w500${movie.posterPath}',
+                                      rating: movie.voteAverage.toStringAsFixed(
+                                        1,
                                       ),
-                                ),
-                              )
-                              .toList(),
-                    );
-                  } else {
-                    return const Center(child: Text('No movies found'));
-                  }
-                },
-              ),
-            ),
-            SizedBox(
-              height: 250,
-              child: FutureBuilder(
-                future: context.read<MovieProvider>().getNowPlayingMovie(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return AnimatedOpacity(
-                      opacity: 1,
-                      duration: const Duration(milliseconds: 400),
-                      child: const Center(child: CircularProgressIndicator()),
-                    );
-                  } else if (snapshot.hasError) {
-                    return Center(child: Text('Error: ${snapshot.error}'));
-                  } else if (snapshot.hasData) {
-                    final movies = snapshot.data!;
-                    return MovieScrollWidget(
-                      title: 'Now Playing',
-                      onSeeAll: () {
-                        Navigator.pushNamed(
-                          context,
-                          RouterName.category,
-                          arguments: 'now_playing',
+                                      movieId: movie.id,
+                                      onTap:
+                                          () => _navigateToMovieDetails(
+                                            context,
+                                            movie.id,
+                                          ),
+                                    ),
+                                  )
+                                  .toList(),
                         );
-                      },
-                      movieItems:
-                          movies
-                              .take(10)
-                              .map(
-                                (movie) => MovieItem(
-                                  imagePath:
-                                      'https://image.tmdb.org/t/p/w500${movie.posterPath}',
-                                  rating: movie.voteAverage.toStringAsFixed(1),
-                                  movieId: movie.id,
-                                  onTap:
-                                      () => _navigateToMovieDetails(
-                                        context,
-                                        movie.id,
-                                      ),
-                                ),
-                              )
-                              .toList(),
-                    );
-                  } else {
-                    return const Center(child: Text('No movies found'));
-                  }
-                },
-              ),
-            ),
-            SizedBox(
-              height: 250,
-              child: FutureBuilder(
-                future: context.read<MovieProvider>().getTopRatedMovie(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return AnimatedOpacity(
-                      opacity: 1,
-                      duration: const Duration(milliseconds: 400),
-                      child: const Center(child: CircularProgressIndicator()),
-                    );
-                  } else if (snapshot.hasError) {
-                    return Center(child: Text('Error: ${snapshot.error}'));
-                  } else if (snapshot.hasData) {
-                    final movies = snapshot.data!;
-                    return MovieScrollWidget(
-                      title: 'Top Rated',
-                      onSeeAll: () {
-                        Navigator.pushNamed(
-                          context,
-                          RouterName.category,
-                          arguments: 'top_rated',
+                      } else {
+                        return const Center(child: Text('No movies found'));
+                      }
+                    },
+                  ),
+                ),
+                SizedBox(
+                  height: 250,
+                  child: FutureBuilder(
+                    future: context.read<MovieProvider>().getTopRatedMovie(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return AnimatedOpacity(
+                          opacity: 1,
+                          duration: const Duration(milliseconds: 400),
+                          child: const Center(
+                            child: CircularProgressIndicator(),
+                          ),
                         );
-                      },
-                      movieItems:
-                          movies
-                              .take(10)
-                              .map(
-                                (movie) => MovieItem(
-                                  imagePath:
-                                      'https://image.tmdb.org/t/p/w500${movie.posterPath}',
-                                  rating: movie.voteAverage.toStringAsFixed(1),
-                                  movieId: movie.id,
-                                  onTap:
-                                      () => _navigateToMovieDetails(
-                                        context,
-                                        movie.id,
+                      } else if (snapshot.hasError) {
+                        return Center(child: Text('Error: ${snapshot.error}'));
+                      } else if (snapshot.hasData) {
+                        final movies = snapshot.data!;
+                        return MovieScrollWidget(
+                          title: 'Top Rated',
+                          onSeeAll: () {
+                            Navigator.pushNamed(
+                              context,
+                              RouterName.category,
+                              arguments: 'top_rated',
+                            );
+                          },
+                          movieItems:
+                              movies
+                                  .take(10)
+                                  .map(
+                                    (movie) => MovieItem(
+                                      imagePath:
+                                          'https://image.tmdb.org/t/p/w500${movie.posterPath}',
+                                      rating: movie.voteAverage.toStringAsFixed(
+                                        1,
                                       ),
-                                ),
-                              )
-                              .toList(),
-                    );
-                  } else {
-                    return const Center(child: Text('No movies found'));
-                  }
-                },
-              ),
-            ),
-            SizedBox(
-              height: 250,
-              child: FutureBuilder(
-                future: context.read<MovieProvider>().getUpcomingMovie(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return AnimatedOpacity(
-                      opacity: 1,
-                      duration: const Duration(milliseconds: 400),
-                      child: const Center(child: CircularProgressIndicator()),
-                    );
-                  } else if (snapshot.hasError) {
-                    return Center(child: Text('Error: ${snapshot.error}'));
-                  } else if (snapshot.hasData) {
-                    final movies = snapshot.data!;
-                    return MovieScrollWidget(
-                      title: 'Upcoming',
-                      onSeeAll: () {
-                        Navigator.pushNamed(
-                          context,
-                          RouterName.category,
-                          arguments: 'upcoming',
+                                      movieId: movie.id,
+                                      onTap:
+                                          () => _navigateToMovieDetails(
+                                            context,
+                                            movie.id,
+                                          ),
+                                    ),
+                                  )
+                                  .toList(),
                         );
-                      },
-                      movieItems:
-                          movies
-                              .take(10)
-                              .map(
-                                (movie) => MovieItem(
-                                  imagePath:
-                                      'https://image.tmdb.org/t/p/w500${movie.posterPath}',
-                                  rating: movie.voteAverage.toStringAsFixed(1),
-                                  movieId: movie.id,
-                                  onTap:
-                                      () => _navigateToMovieDetails(
-                                        context,
-                                        movie.id,
+                      } else {
+                        return const Center(child: Text('No movies found'));
+                      }
+                    },
+                  ),
+                ),
+                SizedBox(
+                  height: 250,
+                  child: FutureBuilder(
+                    future: context.read<MovieProvider>().getUpcomingMovie(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return AnimatedOpacity(
+                          opacity: 1,
+                          duration: const Duration(milliseconds: 400),
+                          child: const Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                        );
+                      } else if (snapshot.hasError) {
+                        return Center(child: Text('Error: ${snapshot.error}'));
+                      } else if (snapshot.hasData) {
+                        final movies = snapshot.data!;
+                        return MovieScrollWidget(
+                          title: 'Upcoming',
+                          onSeeAll: () {
+                            Navigator.pushNamed(
+                              context,
+                              RouterName.category,
+                              arguments: 'upcoming',
+                            );
+                          },
+                          movieItems:
+                              movies
+                                  .take(10)
+                                  .map(
+                                    (movie) => MovieItem(
+                                      imagePath:
+                                          'https://image.tmdb.org/t/p/w500${movie.posterPath}',
+                                      rating: movie.voteAverage.toStringAsFixed(
+                                        1,
                                       ),
-                                ),
-                              )
-                              .toList(),
-                    );
-                  } else {
-                    return const Center(child: Text('No movies found'));
-                  }
-                },
-              ),
+                                      movieId: movie.id,
+                                      onTap:
+                                          () => _navigateToMovieDetails(
+                                            context,
+                                            movie.id,
+                                          ),
+                                    ),
+                                  )
+                                  .toList(),
+                        );
+                      } else {
+                        return const Center(child: Text('No movies found'));
+                      }
+                    },
+                  ),
+                ),
+              ],
             ),
+          ),
+          // Fixed top navigation bar (TMDB style)
+          _TopNavigationBar(),
+        ],
+      ),
+    );
+  }
+}
+
+// TMDB-style top navigation bar with gradient
+class _TopNavigationBar extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 70, // Fixed height in logical pixels
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.transparent, // Ensure it's not picking up random colors
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.black.withOpacity(0.9),
+            Colors.black.withOpacity(0.7),
+            Colors.transparent,
           ],
+        ),
+      ),
+      child: Row(
+        children: [
+          // Logo
+          SizedBox(
+            width: 35,
+            height: 35,
+            child: Image.asset(
+              'assets/images/Type=Logo Default, Component=Logo.png',
+              fit: BoxFit.contain,
+            ),
+          ),
+          const SizedBox(width: 24),
+          // Menu items
+          _TopMenuItem(label: 'Home', isActive: true, onTap: () {}),
+          const SizedBox(width: 20),
+          _TopMenuItem(
+            label: 'Movies',
+            isActive: false,
+            onTap: () {
+              Navigator.pushNamed(
+                context,
+                RouterName.category,
+                arguments: 'popular',
+              );
+            },
+          ),
+          const SizedBox(width: 20),
+          _TopMenuItem(
+            label: 'Lịch sử',
+            isActive: false,
+            onTap: () {
+              Navigator.pushNamed(context, RouterName.bookingHistory);
+            },
+          ),
+          const Spacer(),
+          // Right side: Search + Sign In / User Name
+          IconButton(
+            icon: const Icon(Icons.search, color: Colors.white, size: 24),
+            onPressed: () => Navigator.pushNamed(context, RouterName.search),
+          ),
+          const SizedBox(width: 16),
+          // Auth-aware button
+          StreamBuilder<User?>(
+            stream: FirebaseAuth.instance.authStateChanges(),
+            builder: (context, snapshot) {
+              final user = snapshot.data;
+
+              if (user != null) {
+                // User is logged in - show user name with dropdown
+                return PopupMenuButton<String>(
+                  offset: const Offset(0, 50),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xffE21221),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.person, color: Colors.white, size: 16),
+                        const SizedBox(width: 4),
+                        Text(
+                          user.displayName ??
+                              user.email?.split('@')[0] ??
+                              'User',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14, // Fixed font size
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.arrow_drop_down,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                  ),
+                  itemBuilder:
+                      (context) => [
+                        PopupMenuItem(
+                          value: 'signout',
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.logout,
+                                color: Colors.red,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Sign Out',
+                                style: TextStyle(color: Colors.grey[800]),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                  onSelected: (value) async {
+                    if (value == 'signout') {
+                      await FirebaseAuth.instance.signOut();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Đã đăng xuất'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      }
+                    }
+                  },
+                );
+              } else {
+                // User is not logged in - show Sign In button
+                return SizedBox(
+                  height: 40, // Ensure minimum height
+                  child: ElevatedButton(
+                    onPressed: () {
+                      print("Sign In button clicked"); // Debug log
+                      Navigator.of(context).pushNamed(RouterName.login);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xffE21221),
+                      foregroundColor:
+                          Colors.white, // Ensure ripple effect visible
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 0, // Let height be controlled by SizedBox
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: const Text(
+                      'Sign In',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Top menu item widget
+class _TopMenuItem extends StatelessWidget {
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _TopMenuItem({
+    required this.label,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.symmetric(vertical: 4.h, horizontal: 8.w),
+          decoration: BoxDecoration(
+            border:
+                isActive
+                    ? const Border(
+                      bottom: BorderSide(color: Color(0xffE21221), width: 3),
+                    )
+                    : null,
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+              letterSpacing: 0.5,
+            ),
+          ),
         ),
       ),
     );

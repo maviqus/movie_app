@@ -1,9 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:movie_app/core/widgets/button_text_filled_widget.dart';
-import 'package:movie_app/core/widgets/button_text_widget.dart';
 import 'package:movie_app/modules/auth/services/firebase_auth_service.dart';
 import 'package:movie_app/routers/router_name.dart';
 
@@ -25,9 +23,12 @@ class _SignUpBlankScreenState extends State<SignUpBlankScreen> {
 
   void _showSnackBar(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: const Color(0xffE21221),
+      ),
+    );
   }
 
   Future<void> _handleSignUp() async {
@@ -40,8 +41,7 @@ class _SignUpBlankScreenState extends State<SignUpBlankScreen> {
 
     try {
       final user = await _authService.signUpWithEmail(email, password);
-      if (user != null) {
-        if (!mounted) return;
+      if (user != null && mounted) {
         Navigator.pushNamedAndRemoveUntil(
           context,
           RouterName.home,
@@ -59,9 +59,7 @@ class _SignUpBlankScreenState extends State<SignUpBlankScreen> {
     } catch (_) {
       _showSnackBar('Có lỗi xảy ra, vui lòng thử lại.');
     } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -69,109 +67,260 @@ class _SignUpBlankScreenState extends State<SignUpBlankScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xff181A20),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(height: 40.h),
-            Text(
-              'Create your Account',
-              style: GoogleFonts.urbanist(
-                fontWeight: FontWeight.w700,
-                fontSize: 32.sp,
-                color: Colors.white,
+      body: Row(
+        children: [
+          // Left side - Branding
+          Expanded(
+            flex: 1,
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    const Color(0xffE21221),
+                    const Color(0xffE21221).withOpacity(0.8),
+                    const Color(0xff8B0A14),
+                  ],
+                ),
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset(
+                      'assets/images/Type=Logo Default, Component=Logo.png',
+                      width: 150,
+                      height: 150,
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Join Us Today!',
+                      style: GoogleFonts.urbanist(
+                        fontSize: 36,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 60),
+                      child: Text(
+                        'Create an account and start booking your favorite movies',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.urbanist(
+                          fontSize: 16,
+                          color: Colors.white.withOpacity(0.9),
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            SizedBox(height: 40.h),
-            Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  ButtonTextFilledWidget(
-                    controller: _emailController,
-                    hintText: 'Email',
-                    prefixIcon: const Icon(Icons.email),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Vui lòng nhập email';
-                      }
-                      if (!value.contains('@')) return 'Email không hợp lệ';
-                      return null;
-                    },
+          ),
+
+          // Right side - Sign Up Form
+          Expanded(
+            flex: 1,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 80, vertical: 40),
+              child: Center(
+                child: SingleChildScrollView(
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 450),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.arrow_back,
+                                  color: Colors.white,
+                                ),
+                                onPressed: () => Navigator.of(context).pop(),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Create your Account',
+                                style: GoogleFonts.urbanist(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 40),
+
+                          // Email field
+                          ButtonTextFilledWidget(
+                            controller: _emailController,
+                            hintText: 'Email',
+                            prefixIcon: const Icon(Icons.email_outlined),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Vui lòng nhập email';
+                              }
+                              if (!value.contains('@')) {
+                                return 'Email không hợp lệ';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Password field
+                          ButtonTextFilledWidget(
+                            controller: _passwordController,
+                            hintText: 'Password',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            isPasswordField: true,
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Vui lòng nhập mật khẩu';
+                              }
+                              if (value.length < 6) {
+                                return 'Mật khẩu phải có ít nhất 6 ký tự';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Confirm Password field
+                          ButtonTextFilledWidget(
+                            controller: _confirmPasswordController,
+                            hintText: 'Confirm Password',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            isPasswordField: true,
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Vui lòng xác nhận mật khẩu';
+                              }
+                              if (value != _passwordController.text) {
+                                return 'Mật khẩu không khớp';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 32),
+
+                          // Sign Up button
+                          SizedBox(
+                            height: 56,
+                            child: ElevatedButton(
+                              onPressed: _isLoading ? null : _handleSignUp,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xffE21221),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(28),
+                                ),
+                                elevation: 0,
+                              ),
+                              child:
+                                  _isLoading
+                                      ? const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                          color: Colors.white,
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                      : Text(
+                                        'Sign Up',
+                                        style: GoogleFonts.urbanist(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+
+                          // Continue as Guest
+                          OutlinedButton(
+                            onPressed: () {
+                              Navigator.pushReplacementNamed(
+                                context,
+                                RouterName.home,
+                              );
+                            },
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Colors.white24),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                            ),
+                            child: Text(
+                              'Continue as Guest',
+                              style: GoogleFonts.urbanist(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 32),
+
+                          // Sign in link
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Already have an account? ',
+                                style: GoogleFonts.urbanist(
+                                  color: Colors.white70,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                },
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: Text(
+                                  'Sign In',
+                                  style: GoogleFonts.urbanist(
+                                    color: const Color(0xffE21221),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  SizedBox(height: 24.h),
-                  ButtonTextFilledWidget(
-                    controller: _passwordController,
-                    hintText: 'Password',
-                    prefixIcon: const Icon(Icons.lock),
-                    isPasswordField: true,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Vui lòng nhập mật khẩu';
-                      }
-                      if (value.length < 6) {
-                        return 'Mật khẩu phải có ít nhất 6 ký tự';
-                      }
-                      return null;
-                    },
-                  ),
-                  SizedBox(height: 24.h),
-                  ButtonTextFilledWidget(
-                    controller: _confirmPasswordController,
-                    hintText: 'Confirm Password',
-                    prefixIcon: const Icon(Icons.lock),
-                    isPasswordField: true,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Vui lòng xác nhận mật khẩu';
-                      }
-                      if (value != _passwordController.text) {
-                        return 'Mật khẩu không khớp';
-                      }
-                      return null;
-                    },
-                  ),
-                ],
+                ),
               ),
             ),
-            SizedBox(height: 32.h),
-            _isLoading
-                ? const CircularProgressIndicator(color: Color(0xffC1232F))
-                : ButtonTextWidget(
-                  text: 'Sign up',
-                  color: const Color(0xffC1232F),
-                  radius: 100,
-                  onTap: _handleSignUp,
-                ),
-            SizedBox(height: 24.h),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Already have an account?',
-                  style: GoogleFonts.urbanist(color: Colors.white70),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(
-                    'Sign in',
-                    style: GoogleFonts.urbanist(color: const Color(0xffE21221)),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
   }
 }

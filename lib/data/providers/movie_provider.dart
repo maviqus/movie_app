@@ -54,6 +54,27 @@ class MovieProvider extends ChangeNotifier {
     }
   }
 
+  // Discover movies with theatrical releases (for banner)
+  Future<List<MovieModel>> getDiscoverMovies({
+    int page = 1,
+    String? minDate,
+    String? maxDate,
+  }) async {
+    try {
+      Map data = await MovieService.getDiscoverMovies(
+        page: page,
+        minDate: minDate,
+        maxDate: maxDate,
+      );
+      List result = data['results'];
+      List<MovieModel> items =
+          result.map((e) => MovieModel.fromMap(e)).toList();
+      return items;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   Future<MovieDetailsModel> getMovieDetails(int movieId) async {
     try {
       Map data = await MovieService.getMovieDetails(movieId);

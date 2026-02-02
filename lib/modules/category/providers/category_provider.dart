@@ -48,7 +48,9 @@ class CategoryProvider extends ChangeNotifier {
       _isLoadingMore = true;
     }
     _movieType = movieType;
-    notifyListeners();
+    if (!_isDisposed) {
+      notifyListeners();
+    }
 
     try {
       List<MovieModel> movies;
@@ -83,10 +85,13 @@ class CategoryProvider extends ChangeNotifier {
       _hasError = true;
       _errorMessage = e.toString();
       _movieController.sink.addError(e);
+      _movieController.sink.addError(e);
     } finally {
-      _isLoading = false;
-      _isLoadingMore = false;
-      notifyListeners();
+      if (!_isDisposed) {
+        _isLoading = false;
+        _isLoadingMore = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -107,8 +112,11 @@ class CategoryProvider extends ChangeNotifier {
     }
   }
 
+  bool _isDisposed = false;
+
   @override
   void dispose() {
+    _isDisposed = true;
     _movieController.close();
     super.dispose();
   }

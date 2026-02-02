@@ -15,6 +15,13 @@ import 'package:page_transition/page_transition.dart';
 import 'package:provider/provider.dart';
 import 'package:movie_app/modules/search/screens/search_screen.dart';
 import 'package:movie_app/modules/search/providers/search_provider.dart';
+import 'package:movie_app/modules/booking/screens/showtime_selection_screen.dart';
+import 'package:movie_app/modules/booking/screens/seat_selection_screen.dart';
+import 'package:movie_app/modules/booking/screens/concession_screen.dart';
+import 'package:movie_app/modules/booking/screens/booking_review_screen.dart';
+import 'package:movie_app/modules/booking/screens/payment_screen.dart';
+import 'package:movie_app/modules/booking/screens/booking_confirmation_screen.dart';
+import 'package:movie_app/modules/booking/screens/booking_history_screen.dart';
 
 class RouterCustom {
   static const String initial = RouterName.home;
@@ -143,6 +150,76 @@ class RouterCustom {
         } catch (e) {
           return MaterialPageRoute(builder: (context) => const ErrorScreen());
         }
+
+      // Booking routes
+      case RouterName.bookingShowtimes:
+        final args = settings.arguments as Map<String, dynamic>?;
+        if (args != null) {
+          return PageTransition(
+            type: PageTransitionType.rightToLeft,
+            child: ShowtimeSelectionScreen(
+              movieId: args['movieId'],
+              movieTitle: args['movieTitle'],
+              moviePoster: args['moviePoster'],
+            ),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute(builder: (context) => const ErrorScreen());
+
+      case RouterName.bookingSeatSelection:
+        final args = settings.arguments as Map<String, dynamic>?;
+        if (args != null) {
+          return PageTransition(
+            type: PageTransitionType.rightToLeft,
+            child: SeatSelectionScreen(
+              showtime: args['showtime'],
+              cinema: args['cinema'],
+              screen: args['screen'],
+              movieTitle: args['movieTitle'],
+              moviePoster: args['moviePoster'],
+            ),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute(builder: (context) => const ErrorScreen());
+
+      case RouterName.bookingConcessions:
+        return PageTransition(
+          type: PageTransitionType.rightToLeft,
+          child: const ConcessionScreen(),
+          settings: settings,
+        );
+
+      case RouterName.bookingReview:
+        return PageTransition(
+          type: PageTransitionType.rightToLeft,
+          child: const BookingReviewScreen(),
+          settings: settings,
+        );
+
+      case RouterName.bookingPayment:
+        return PageTransition(
+          type: PageTransitionType.rightToLeft,
+          child: const PaymentScreen(),
+          settings: settings,
+        );
+
+      case RouterName.bookingConfirmation:
+        return PageTransition(
+          type: PageTransitionType.fade,
+          child: const BookingConfirmationScreen(),
+          settings: settings,
+        );
+
+      // Booking history
+      case RouterName.bookingHistory:
+        return PageTransition(
+          type: PageTransitionType.rightToLeft,
+          child: const BookingHistoryScreen(),
+          settings: settings,
+        );
+
       default:
         return MaterialPageRoute(builder: (context) => const ErrorScreen());
     }
