@@ -86,59 +86,34 @@ class _MovieActionButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<MovieDetailsProvider>();
-    return Row(
-      children: [
-        Expanded(
-          child: ButtonTextWidget(
-            text: 'Play',
-            color: const Color(0xffE21221),
-            radius: 30,
-            onTap: () {
-              if (provider.hasVideos) {
-                provider.launchYoutubeVideo(provider.videos.first.key);
-              }
-            },
-            textStyle: GoogleFonts.urbanist(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-            height: 48,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: ButtonTextWidget(
-            text: 'Download',
-            color: Colors.transparent,
-            radius: 30,
-            onTap: () {},
-            textStyle: GoogleFonts.urbanist(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-            height: 48,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: ButtonTextWidget(
-            height: 48,
-            text: 'My List',
-            color: Colors.transparent,
-            borderColor: Colors.white,
-            borderWidth: 1,
-            radius: 30,
-            onTap: () {},
-            textStyle: GoogleFonts.urbanist(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-        ),
-      ],
+    return ButtonTextWidget(
+      text: 'Đặt vé',
+      color: const Color(0xffE21221),
+      radius: 30,
+      onTap: () {
+        // Navigate to showtime selection
+        Navigator.pushNamed(
+          context,
+          '/booking/showtimes',
+          arguments: {
+            'movieId': provider.movieDetails?.id ?? 0,
+            'movieTitle': provider.movieDetails?.title ?? '',
+            // Sử dụng backdropPath (ảnh banner) với URL đầy đủ
+            'moviePoster':
+                provider.movieDetails?.backdropPath != null
+                    ? 'https://image.tmdb.org/t/p/original${provider.movieDetails!.backdropPath}'
+                    : (provider.movieDetails?.posterPath != null
+                        ? 'https://image.tmdb.org/t/p/w500${provider.movieDetails!.posterPath}'
+                        : ''),
+          },
+        );
+      },
+      textStyle: GoogleFonts.urbanist(
+        fontSize: 16,
+        fontWeight: FontWeight.bold,
+        color: Colors.white,
+      ),
+      height: 48,
     );
   }
 }

@@ -124,6 +124,55 @@ class MovieService {
     }
   }
 
+  // Discover movies with filters (for banner - theatrical releases)
+  static Future<Map> getDiscoverMovies({
+    int page = 1,
+    String? minDate,
+    String? maxDate,
+  }) async {
+    try {
+      var token =
+          'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIyMGMxOTRiYzJmMTFiZmMyOTMxN2I5YWE5ZDQyMjA5OSIsIm5iZiI6MTc1MTI4ODg2MS4wMTUsInN1YiI6IjY4NjI4YzFkMTBmZWEzOWI4NjdiNTE3MiIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.8_LqfmFDrGttbVySGI5i5uMhldZ1yojESPA83FRbiDE';
+
+      // Default to last 30 days to next 30 days if not provided
+      final now = DateTime.now();
+      final defaultMinDate = now.subtract(const Duration(days: 30));
+      final defaultMaxDate = now.add(const Duration(days: 30));
+
+      final formattedMinDate =
+          minDate ??
+          '${defaultMinDate.year}-${defaultMinDate.month.toString().padLeft(2, '0')}-${defaultMinDate.day.toString().padLeft(2, '0')}';
+      final formattedMaxDate =
+          maxDate ??
+          '${defaultMaxDate.year}-${defaultMaxDate.month.toString().padLeft(2, '0')}-${defaultMaxDate.day.toString().padLeft(2, '0')}';
+
+      var url = Uri.parse(
+        'https://api.themoviedb.org/3/discover/movie?include_adult=false&include_video=false&language=en-US&page=$page&sort_by=popularity.desc&with_release_type=2|3&release_date.gte=$formattedMinDate&release_date.lte=$formattedMaxDate',
+      );
+
+      var response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (response.statusCode != 200) {
+        throw Exception(
+          'Failed to load discover movies. Status code: ${response.statusCode}',
+        );
+      }
+
+      final body = response.body;
+      Map data = jsonDecode(body);
+      return data;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   //.env
 
   static Future<Map> getMovieDetails(int movieId) async {

@@ -7,6 +7,7 @@ class ButtonTextFilledWidget extends StatefulWidget {
   final Icon prefixIcon;
   final bool isPasswordField;
   final String? Function(String?)? validator;
+  final void Function(String)? onFieldSubmitted;
 
   const ButtonTextFilledWidget({
     super.key,
@@ -15,6 +16,7 @@ class ButtonTextFilledWidget extends StatefulWidget {
     required this.prefixIcon,
     this.isPasswordField = false,
     this.validator,
+    this.onFieldSubmitted,
   });
 
   @override
@@ -58,6 +60,7 @@ class _ButtonTextFilledWidgetState extends State<ButtonTextFilledWidget> {
         errorStyle: GoogleFonts.urbanist(color: Colors.redAccent),
       ),
       validator: widget.validator,
+      onFieldSubmitted: widget.onFieldSubmitted,
     );
   }
 }

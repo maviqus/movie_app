@@ -48,6 +48,7 @@ class DefaultFirebaseOptions {
     authDomain: 'movieapp-a0e79.firebaseapp.com',
     storageBucket: 'movieapp-a0e79.firebasestorage.app',
     measurementId: 'G-V3GFRDM78M',
+    databaseURL: 'https://movieapp-a0e79-default-rtdb.firebaseio.com',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
